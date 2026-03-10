@@ -305,25 +305,48 @@ container.innerHTML+=`
 
 
 /* ============================
-ADMIN + SISTEMA DE NOTÍCIAS COM FOTO
+LOGIN ADMIN
 ============================ */
 
-let admin=false
+let adminLogged=false
 
 function toggleAdmin(){
-admin=!admin
-const p=document.getElementById('admin-panel')
-p.style.display=admin?'block':'none'
+
+if(!adminLogged){
+const user=prompt("Usuário")
+const pass=prompt("Senha")
+
+if(user==="admin" && pass==="senha"){
+adminLogged=true
+alert("Login administrador ativo")
+document.getElementById('admin-panel').style.display='block'
+}else{
+alert("Login inválido")
 }
 
+return
+}
+
+const p=document.getElementById('admin-panel')
+p.style.display=p.style.display==='block'?'none':'block'
+}
+
+/* ============================
+NOTÍCIAS COM FOTO + EXCLUIR
+============================ */
+
 function addNews(){
+
+if(!adminLogged) return
+
 const title=document.getElementById('news-title').value
 const text=document.getElementById('news-content').value
 const file=document.getElementById('news-image').files[0]
 
-if(!title)return
+if(!title) return
 
 const reader=new FileReader()
+
 reader.onload=function(e){
 
 const stored=JSON.parse(localStorage.getItem('news')||'[]')
@@ -343,33 +366,61 @@ if(file) reader.readAsDataURL(file)
 else reader.onload({target:{result:""}})
 }
 
+function deleteNews(index){
+
+if(!adminLogged) return
+
+const stored=JSON.parse(localStorage.getItem('news')||'[]')
+
+stored.splice(index,1)
+
+localStorage.setItem('news',JSON.stringify(stored))
+
+renderNews()
+}
+
 function renderNews(){
+
 const container=document.getElementById("news-container")
+if(!container) return
+
 container.innerHTML=""
 
 const stored=JSON.parse(localStorage.getItem('news')||'[]')
-const final=[...stored,...news]
 
-final.forEach(n=>{
+stored.forEach((n,i)=>{
+
 container.innerHTML+=`
+
 <div class="news-card">
+
 ${n.img?`<img src="${n.img}" style="border-radius:10px;margin-bottom:10px;width:100%;height:180px;object-fit:cover">`:``}
+
 <h3 class="font-bold mb-2">${n.titulo}</h3>
+
 <p class="text-sm text-slate-500">${n.texto}</p>
+
+${adminLogged?`<button onclick="deleteNews(${i})" style="margin-top:8px;background:#ef4444;color:white;padding:6px 10px;border-radius:6px;font-size:12px">Excluir</button>`:``}
+
 </div>`
+
 })
+
 }
 
 renderNews()
 
 /* ============================
-GALERIA DINÂMICA
+GALERIA DINÂMICA + EXCLUIR
 ============================ */
 
 function addGalleryImage(){
 
+if(!adminLogged) return
+
 const file=document.getElementById("gallery-image").files[0]
-if(!file)return
+
+if(!file) return
 
 const reader=new FileReader()
 
@@ -382,57 +433,52 @@ images.push(e.target.result)
 localStorage.setItem("gallery",JSON.stringify(images))
 
 renderGallery()
+
 }
 
 reader.readAsDataURL(file)
+
+}
+
+function deleteGallery(index){
+
+if(!adminLogged) return
+
+const images=JSON.parse(localStorage.getItem("gallery")||"[]")
+
+images.splice(index,1)
+
+localStorage.setItem("gallery",JSON.stringify(images))
+
+renderGallery()
+
 }
 
 function renderGallery(){
 
 const g=document.querySelector(".gallery")
+if(!g) return
 
-const stored=JSON.parse(localStorage.getItem("gallery")||"[]")
+const images=JSON.parse(localStorage.getItem("gallery")||"[]")
 
-if(!g)return
+g.innerHTML=""
 
-stored.forEach(img=>{
+images.forEach((img,i)=>{
 
-const el=document.createElement("img")
-el.src=img
+const wrap=document.createElement("div")
 
-g.appendChild(el)
+wrap.innerHTML=`
+<img src="${img}">
+${adminLogged?`<button onclick="deleteGallery(${i})" style="background:#ef4444;color:white;padding:4px 8px;border-radius:6px;font-size:10px;margin-top:4px">Excluir</button>`:``}
+`
+
+g.appendChild(wrap)
 
 })
 
 }
 
 renderGallery()
-
-/* ============================
-BUSCA CONVÊNIOS
-============================ */
-
-const convenios=[
-{nome:"Farmácia São João",categoria:"farmacia"},
-{nome:"Unimed",categoria:"saude"},
-{nome:"UniRitter",categoria:"educacao"},
-{nome:"Panvel",categoria:"farmacia"}
-]
-
-function buscarConvenio(){
-const q=document.getElementById("busca-convenio").value.toLowerCase()
-const r=document.getElementById("resultado-convenio")
-
-if(!r)return
-
-r.innerHTML=""
-
-convenios
-.filter(c=>c.nome.toLowerCase().includes(q))
-.forEach(c=>{
-r.innerHTML+=`<div class="card"><b>${c.nome}</b><div class="text-xs text-slate-500">${c.categoria}</div></div>`
-})
-}
 
 /* ============================
 SEO
@@ -463,7 +509,7 @@ document.head.appendChild(structured)
 
 <div id="admin-panel" style="display:none;position:fixed;bottom:20px;right:20px;background:white;padding:20px;border:1px solid #ddd;border-radius:12px;width:320px;box-shadow:0 10px 30px rgba(0,0,0,.1)">
 
-<b>Painel rápido</b>
+<b>Painel Administrador</b>
 
 <div style="margin-top:10px;font-size:12px;font-weight:bold">Nova notícia</div>
 
@@ -485,7 +531,7 @@ document.head.appendChild(structured)
 
 </div>
 
-<button onclick="toggleAdmin()" style="position:fixed;bottom:20px;left:20px;background:#111;color:white;padding:10px 14px;border-radius:10px;font-size:12px">ADMIN</button>
+<div onclick="toggleAdmin()" style="position:fixed;bottom:6px;right:6px;width:18px;height:18px;background:white;border:1px solid #eee;border-radius:3px;cursor:pointer;opacity:.9"></div>
 
 </body>
 </html>
